@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Meal Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #FAF8F3;
+    --white: #FFFFFF;
+    --ink: #1C1B18;
+    --ink-soft: #6B6760;
+    --ink-faint: #B0AEA7;
+    --sage: #7A9E7E;
+    --sage-light: #EDF3EE;
+    --sage-dark: #4A7050;
+    --border: #E8E5DE;
+    --border-strong: #D0CCC3;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .site-header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 8px; height: 8px; background: var(--sage); border-radius: 50%; flex-shrink: 0; }
+  .logo-mark { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--ink); letter-spacing: -0.3px; line-height: 1; }
+  .logo-divider { width: 1px; height: 14px; background: var(--border-strong); margin: 0 2px; }
+  .logo-sub { font-size: 11px; font-weight: 300; font-style: italic; color: var(--ink-faint); }
+
+  .header-right { display: flex; align-items: center; gap: 14px; }
+
+  .hint-pill {
+    font-size: 11px; font-weight: 500; color: var(--sage-dark);
+    background: var(--sage-light); border-radius: 20px; padding: 4px 12px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .hint-pill.visible { opacity: 1; }
+
+  .save-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    color: var(--white); background: var(--ink);
+    border: none; border-radius: 20px;
+    padding: 7px 16px; cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: background 0.2s, transform 0.15s;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .save-btn:hover { background: #38352e; }
+  .save-btn:active { transform: scale(0.97); }
+
+  .toggle-group { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+  .toggle { position: relative; display: inline-block; width: 38px; height: 21px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--border-strong); border-radius: 21px; transition: background 0.25s; }
+  .slider:before { content: ''; position: absolute; width: 15px; height: 15px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: transform 0.25s; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  input:checked + .slider { background: var(--sage); }
+  input:checked + .slider:before { transform: translateX(17px); }
+
+  /* ── Page ── */
+  .page { max-width: 980px; margin: 0 auto; padding: 56px 48px 100px; }
+
+  .page-intro { margin-bottom: 56px; display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+  .page-eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 2.5px; text-transform: uppercase; color: var(--sage); margin-bottom: 14px; }
+  .page-heading { font-family: 'DM Serif Display', serif; font-size: 42px; color: var(--ink); letter-spacing: -0.6px; line-height: 1.12; }
+  .page-desc { font-size: 14px; font-weight: 300; color: var(--ink-soft); line-height: 1.7; max-width: 340px; text-align: right; padding-bottom: 4px; }
+
+  /* ── Sections ── */
+  .section { margin-bottom: 52px; }
+  .section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--ink); letter-spacing: -0.2px; }
+  .section-tag { font-size: 9px; font-weight: 500; padding: 3px 10px; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; }
+  .section-count { margin-left: auto; font-size: 12px; color: var(--ink-faint); font-weight: 300; }
+
+  .subsection { margin-top: 26px; }
+  .subsection-label { font-size: 10px; font-weight: 500; color: var(--ink-faint); letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .subsection-label::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+
+  /* ── Grid & Cards ── */
+  .ingredient-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .ingredient-card { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 96px; cursor: pointer; }
+
+  .img-slot {
+    width: 74px; height: 74px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--white);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; overflow: hidden; position: relative;
+    transition: border-color 0.18s, transform 0.18s;
+  }
+  .img-slot:hover { border-color: var(--sage); transform: translateY(-2px); }
+  .img-slot:hover .upload-hint { opacity: 1; }
+  .img-slot img { width: 100%; height: 100%; object-fit: cover; }
+
+  .placeholder-icon { width: 22px; height: 22px; color: var(--border-strong); }
+
+  .upload-hint { position: absolute; inset: 0; background: rgba(74,112,80,0.85); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.18s; }
+  .upload-hint-text { font-size: 10px; font-weight: 500; color: white; text-align: center; line-height: 1.5; }
+
+  .remove-btn {
+    position: absolute; top: 4px; right: 4px;
+    width: 18px; height: 18px;
+    background: rgba(255,255,255,0.92); border-radius: 50%;
+    display: none; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--ink); cursor: pointer; font-weight: 600; z-index: 2; line-height: 1;
+  }
+  .has-image:hover .remove-btn { display: flex; }
+
+  .ingredient-label { font-size: 11px; font-weight: 400; color: var(--ink-soft); text-align: center; line-height: 1.35; max-width: 92px; }
+
+  .ingredient-grid.no-img .ingredient-card { width: auto; cursor: default; }
+  .ingredient-grid.no-img .img-slot { display: none; }
+  .ingredient-grid.no-img .ingredient-label {
+    font-size: 12.5px; color: var(--ink); background: var(--white);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 14px; max-width: none; white-space: nowrap;
+  }
+
+  /* ── Modal overlay ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(28, 27, 24, 0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.visible { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 18px;
+    padding: 36px 40px;
+    max-width: 440px;
+    width: calc(100% - 40px);
+    transform: translateY(12px);
+    transition: transform 0.25s;
+    position: relative;
+  }
+  .modal-overlay.visible .modal { transform: translateY(0); }
+
+  .modal-icon {
+    width: 44px; height: 44px;
+    background: var(--sage-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  .modal-icon svg { width: 20px; height: 20px; color: var(--sage-dark); }
+
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--ink); letter-spacing: -0.3px; margin-bottom: 8px; }
+  .modal-subtitle { font-size: 13px; font-weight: 300; color: var(--ink-soft); line-height: 1.6; margin-bottom: 24px; }
+
+  .modal-steps { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+
+  .modal-step { display: flex; align-items: flex-start; gap: 12px; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--ink); color: white;
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step-text { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+  .step-text strong { color: var(--ink); font-weight: 500; }
+
+  .modal-note {
+    background: var(--sage-light);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--sage-dark);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .modal-close {
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--white); background: var(--ink);
+    border: none; border-radius: 20px;
+    padding: 11px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: #38352e; }
+
+  .modal-dismiss {
+    position: absolute; top: 16px; right: 16px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--cream); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: var(--ink-soft);
+  }
+
+  /* ── Footer ── */
+  .site-footer { text-align: center; padding: 28px; font-size: 11px; font-style: italic; font-weight: 300; color: var(--ink-faint); border-top: 1px solid var(--border); }
+
+  .file-input { display: none; }
+
+  @media (max-width: 640px) {
+    .site-header { padding: 0 20px; height: auto; padding: 12px 20px; flex-wrap: wrap; gap: 10px; }
+    .page { padding: 32px 20px 60px; }
+    .page-intro { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .page-heading { font-size: 30px; }
+    .page-desc { text-align: left; }
+    .ingredient-card { width: 84px; }
+    .img-slot { width: 66px; height: 66px; }
+    .modal { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div class="logo-mark">the meal builder</div>
+    <div class="logo-divider"></div>
+    <div class="logo-sub">by lyn</div>
+  </div>
+  <div class="header-right">
+    <span class="hint-pill" id="hintPill">Click any tile to add a photo</span>
+    <button class="save-btn" id="saveBtn">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M7 1v8M4 6l3 3 3-3M2 11h10"/>
+      </svg>
+      Save & export
+    </button>
+    <div class="toggle-group">
+      <span>Images</span>
+      <label class="toggle">
+        <input type="checkbox" id="imgToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-intro">
+    <div>
+      <div class="page-eyebrow">Home cooking</div>
+      <h1 class="page-heading">What's for<br>dinner tonight?</h1>
+    </div>
+    <p class="page-desc">Your personal ingredient library. Pick a base, a sauce, a protein, and some veg — then cook.</p>
+  </div>
+  <div id="menuContent"></div>
+</main>
+
+<footer class="site-footer">your kitchen · your rules</footer>
+
+<input type="file" class="file-input" id="globalFileInput" accept="image/*">
+
+<!-- Save modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-dismiss" id="modalDismiss">✕</button>
+    <div class="modal-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+    </div>
+    <div class="modal-title">File saved!</div>
+    <div class="modal-subtitle">Your images are baked into the downloaded file. Here's how to get them live on Vercel.</div>
+
+    <div class="modal-steps">
+      <div class="modal-step">
+        <div class="step-num">1</div>
+        <div class="step-text">Find the downloaded <strong>meal-builder.html</strong> file — it has your photos embedded inside it.</div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">2</div>
+        <div class="step-text">Rename it to <strong>index.html</strong> and place it in a folder called <strong>meal-builder</strong>.</div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">3</div>
+        <div class="step-text">Go to <strong>vercel.com</strong> → open your project → <strong>Deployments</strong> → drag the folder in to redeploy.</div>
+      </div>
+      <div class="modal-step">
+        <div class="step-num">4</div>
+        <div class="step-text">Your live URL stays the same — just refresh the page on any device to see the updates.</div>
+      </div>
+    </div>
+
+    <div class="modal-note">
+      💡 Tip: every time you add new photos, hit Save & export again and repeat from step 1. Your URL never changes.
+    </div>
+
+    <button class="modal-close" id="modalClose">Got it</button>
+  </div>
+</div>
+
+<script>
+const MENU = [
+  {
+    section: "Grains & carbs",
+    tag: "base", tagColor: "#3B6D11", tagBg: "#EAF3DE",
+    items: [
+      "Jasmine rice","Brown rice","Sushi rice","Tri-color quinoa",
+      "Millet","Rice porridge","Mashed potato","Potato medley",
+      "Soba","Ramen","Pumpkin noodles","Udon","Pasta","Stuffed pasta"
+    ]
+  },
+  {
+    section: "Base sauce",
+    tag: "sauce", tagColor: "#185FA5", tagBg: "#ddeaf7",
+    subsections: [
+      { label: "Creamy", items: ["Avocado & lime","Pumpkin","Bell pepper & tomato","Cream / Alfredo / Carbonara"] },
+      { label: "Light", items: ["Olive oil","Pesto","Balsamic vinegar","Lime / Lemon","Herbs & spices","Sushi vinegar","Mirin","Tomato pasta sauce"] },
+      { label: "Savory", items: ["Oyster sauce","Garlic chili / Sriracha","Sesame oil","Ketchup","Chinese vinegar"] }
+    ]
+  },
+  {
+    section: "Protein",
+    tag: "protein", tagColor: "#8B3A1A", tagBg: "#FAECE7",
+    subsections: [
+      { label: "Chicken", items: ["Minced","Breast","Drums / Wings","Thigh","Boneless chunks"] },
+      { label: "Beef", items: ["Minced","Shabu slices","Lean chunks","Steak"] },
+      { label: "Pork", items: ["Minced","Shabu slices","Lean chunks","Belly"] },
+      { label: "Seafood", items: ["Salmon","White fish","Shrimp"] },
+      { label: "Others", items: ["Egg","Firm tofu","Mushrooms","Chickpeas"] }
+    ]
+  },
+  {
+    section: "Vegetables",
+    tag: "veg", tagColor: "#0F6E56", tagBg: "#E1F5EE",
+    subsections: [
+      { label: "Roots", items: ["Pumpkin","Carrot","Beetroot"] },
+      { label: "Leafy greens", items: ["Spinach","Bok choy","Wong bok","Shanghai / Jap green"] },
+      { label: "Western", items: ["Romaine lettuce","Kale","Brussel sprouts","Asparagus"] },
+      { label: "Others", items: ["Long beans","Edamame","Corn","Peas","Broccoli","Onion","Garlic","Leek / Spring onion"] }
+    ]
+  },
+  {
+    section: "Seasonings & finishes",
+    tag: "finish", tagColor: "#7A4F0B", tagBg: "#FDF0DC",
+    items: [
+      "Fish powder","Mushroom powder","Sweet potato powder","Scallop powder",
+      "Kimchi","Cheese","Nuts","Olive oil","Aburi torching","Chives / Spring onion"
+    ]
+  }
+];
+
+const images = {};
+let showImages = true;
+let pendingKey = null;
+
+const fileInput = document.getElementById('globalFileInput');
+const modalOverlay = document.getElementById('modalOverlay');
+
+fileInput.addEventListener('change', function() {
+  if (!this.files[0] || pendingKey === null) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    images[pendingKey] = e.target.result;
+    buildMenu();
+    pendingKey = null;
+  };
+  reader.readAsDataURL(this.files[0]);
+  this.value = '';
+});
+
+function makeKey(si, subI, itemI) { return `${si}-${subI}-${itemI}`; }
+
+function renderCard(name, key) {
+  const card = document.createElement('div');
+  card.className = 'ingredient-card';
+
+  const slot = document.createElement('div');
+  slot.className = 'img-slot';
+
+  if (images[key]) {
+    card.classList.add('has-image');
+    const img = document.createElement('img');
+    img.src = images[key];
+    img.alt = name;
+    slot.appendChild(img);
+
+    const hint = document.createElement('div');
+    hint.className = 'upload-hint';
+    hint.innerHTML = '<span class="upload-hint-text">Change<br>photo</span>';
+    slot.appendChild(hint);
+
+    const rm = document.createElement('div');
+    rm.className = 'remove-btn';
+    rm.textContent = '×';
+    rm.addEventListener('click', (e) => {
+      e.stopPropagation();
+      delete images[key];
+      buildMenu();
+    });
+    slot.appendChild(rm);
+  } else {
+    slot.innerHTML = `
+      <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>`;
+    const hint = document.createElement('div');
+    hint.className = 'upload-hint';
+    hint.innerHTML = '<span class="upload-hint-text">Add<br>photo</span>';
+    slot.appendChild(hint);
+  }
+
+  slot.addEventListener('click', () => { pendingKey = key; fileInput.click(); });
+
+  const label = document.createElement('div');
+  label.className = 'ingredient-label';
+  label.textContent = name;
+
+  card.appendChild(slot);
+  card.appendChild(label);
+  return card;
+}
+
+function renderGrid(items, si, subI) {
+  const grid = document.createElement('div');
+  grid.className = 'ingredient-grid' + (showImages ? '' : ' no-img');
+  items.forEach((name, itemI) => grid.appendChild(renderCard(name, makeKey(si, subI, itemI))));
+  return grid;
+}
+
+function buildMenu() {
+  const container = document.getElementById('menuContent');
+  container.innerHTML = '';
+  MENU.forEach((sec, si) => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    const total = sec.items ? sec.items.length : sec.subsections.reduce((a, s) => a + s.items.length, 0);
+    const header = document.createElement('div');
+    header.className = 'section-header';
+    header.innerHTML = `<span class="section-title">${sec.section}</span><span class="section-tag" style="color:${sec.tagColor};background:${sec.tagBg}">${sec.tag}</span><span class="section-count">${total} items</span>`;
+    section.appendChild(header);
+    if (sec.items) section.appendChild(renderGrid(sec.items, si, 0));
+    if (sec.subsections) {
+      sec.subsections.forEach((sub, subI) => {
+        const ss = document.createElement('div');
+        ss.className = 'subsection';
+        const lbl = document.createElement('div');
+        lbl.className = 'subsection-label';
+        lbl.textContent = sub.label;
+        ss.appendChild(lbl);
+        ss.appendChild(renderGrid(sub.items, si, subI));
+        section.appendChild(ss);
+      });
+    }
+    container.appendChild(section);
+  });
+}
+
+// Save & export — bake images into a fresh copy of the HTML
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const imageDataJson = JSON.stringify(images);
+  const currentHtml = document.documentElement.outerHTML;
+
+  // Inject the saved images into a script block in the new file
+  const injectionScript = `<script>
+    (function() {
+      var saved = ${imageDataJson};
+      Object.assign(window.__savedImages = window.__savedImages || {}, saved);
+    })();
+  <\/script>`;
+
+  // Insert before closing body
+  const exportHtml = currentHtml.replace(
+    '</body>',
+    injectionScript + '\n</body>'
+  ).replace(
+    'const images = {};',
+    `const images = window.__savedImages || {};`
+  );
+
+  const blob = new Blob([exportHtml], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'meal-builder.html';
+  a.click();
+  URL.revokeObjectURL(url);
+
+  // Show modal
+  modalOverlay.classList.add('visible');
+});
+
+function closeModal() { modalOverlay.classList.remove('visible'); }
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalDismiss').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+document.getElementById('imgToggle').addEventListener('change', function() {
+  showImages = this.checked;
+  document.getElementById('hintPill').classList.toggle('visible', showImages);
+  buildMenu();
+});
+
+document.getElementById('hintPill').classList.add('visible');
+buildMenu();
+</script>
+</body>
+</html>
